@@ -1,0 +1,26 @@
+{
+  "title": "Atlas podróży",
+  "subtitle": "Przykładowy album",
+  "chapters": [
+    {
+      "id": "chapter-example",
+      "name": "Kraj",
+      "region": "Kontynent",
+      "period": "Data podróży",
+      "description": "Dodaj własny opis rozdziału.",
+      "pages": [
+        {
+          "id": "example-01",
+          "title": "Pierwsze wspomnienie",
+          "location": "Miejsce",
+          "description": "Tu wpisz wspomnienie z tej strony.",
+          "layout": "caption",
+          "photos": [
+            {"id":"example-a","width":1200,"height":800},
+            {"id":"example-b","width":800,"height":1200}
+          ]
+        }
+      ]
+    }
+  ]
+}

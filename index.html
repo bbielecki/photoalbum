@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Album podróżniczy</title><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar"><a class="brand" href="#start"><span class="star">✦</span><span id="brand">Album podróżniczy</span></a><nav id="chapters" aria-label="Rozdziały"></nav><div class="tools"><button id="edit" aria-pressed="false">✎ <span>Edytuj</span></button><button id="export" hidden>Eksportuj zmiany</button><button id="full" aria-label="Pełny ekran" title="Pełny ekran">⛶</button></div></header>
+<main id="deck" aria-label="Album">
+<svg id="flight" aria-hidden="true"><defs><clipPath id="flown-clip"><rect id="flown-rect" x="0" y="0" width="100" height="0"/></clipPath></defs><path id="flight-track"/><path id="flight-done" clip-path="url(#flown-clip)"/><g id="aircraft"><circle r="19"/><path d="M0 -15 L3 -3 L14 4 L14 7 L3 3 L3 11 L7 14 L7 16 L0 14 L-7 16 L-7 14 L-3 11 L-3 3 L-14 7 L-14 4 L-3 -3Z"/></g></svg>
+<div id="pages"></div>
+</main>
+<footer class="navigation"><div class="progress-label"><span id="current">Album</span><span id="counter"></span></div><div class="progress-track"><div id="progress"></div></div><button id="prev" aria-label="Poprzednia strona">↑</button><button id="next" aria-label="Następna strona">↓</button></footer>
+<div id="toast" role="status" hidden></div>
+<dialog id="lightbox"><button id="close" aria-label="Zamknij podgląd">×</button><img id="large" alt=""><div id="light-caption"></div></dialog>
+<script src="world.js" defer></script><script src="app.js" defer></script>
+</body></html>

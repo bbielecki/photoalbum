@@ -1,0 +1,8 @@
+content.json
+assets/
+private/
+.openai/
+album-edits.json
+*.heic
+*.jpg
+*.webp
