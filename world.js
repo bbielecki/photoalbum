@@ -33,7 +33,7 @@ function worldMap(el, chapter) {
  for(const p of continents)add('path',{d:poly(p),fill:'#a7b3a0',stroke:'#84917d','stroke-width':.8,'stroke-linejoin':'round'});
  for(const p of chapter.map?.highlight||[])add('path',{d:poly(p),fill:'#ac6745',stroke:'#8f4e32','stroke-width':.7});
  if(chapter.map && Number.isFinite(chapter.map.longitude) && Number.isFinite(chapter.map.latitude)){
- const [x,y]=project([chapter.map.longitude,chapter.map.latitude]);add('circle',{cx:x,cy:y,r:15,fill:'#a75c3c',opacity:.25});add('circle',{cx:x,cy:y,r:6,fill:'#a75c3c',stroke:'#fff8e9','stroke-width':2});const t=add('text',{x:x>775?x-12:x+12,y:y+25,'text-anchor':x>775?'end':'start',fill:'#75422c','font-size':15,'font-weight':700});t.textContent=chapter.name.toUpperCase();
+ const [x,y]=project([chapter.map.longitude,chapter.map.latitude]);add('circle',{cx:x,cy:y,r:15,fill:'#a75c3c',opacity:.25});add('circle',{cx:x,cy:y,r:6,fill:'#a75c3c',stroke:'#fff8e9','stroke-width':2,'data-flight-anchor':''});const t=add('text',{x:x>775?x-12:x+12,y:y+25,'text-anchor':x>775?'end':'start',fill:'#75422c','font-size':15,'font-weight':700});t.textContent=chapter.name.toUpperCase();
  }
  el.append(svg);
 }

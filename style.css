@@ -11,3 +11,6 @@
 .cover .photo{background:transparent}
 .chapter .map-frame svg{max-height:min(51vh,calc(100svh - var(--head) - var(--foot) - 260px))}
 @media(max-width:800px){.chapter .map-frame svg{max-height:42vh}}
+/* The flight overlay spans maps and the gutter, with no route on the cover. */
+#flight{left:0;right:auto;width:100%;height:100%;overflow:visible}
+#aircraft{visibility:hidden}

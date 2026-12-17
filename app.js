@@ -45,17 +45,97 @@ function render(){
  refreshGallery();update();
 }
 function go(i){i=Math.max(0,Math.min(sections.length-1,i));sections[i]?.scrollIntoView({behavior:reduce?'instant':'smooth',block:'start'});}
-function rebuildFlight(){const height=$('#deck').scrollHeight,width=$('#flight').clientWidth;if(height<1||width<1)return;
- const svg=$('#flight');svg.setAttribute('viewBox','0 0 '+width+' '+height);const mid=width/2,amp=Math.min(13,width*.2);let d='M '+mid+' 10',y=10;
- for(let i=0;i<sections.length;i++){const end=Math.min(height-10,sections[i].offsetTop+sections[i].offsetHeight),dy=end-y;if(dy<=0)continue;const dir=i%2===0?1:-1;d+=' C '+(mid+dir*amp)+' '+(y+dy*.27)+' '+(mid-dir*amp)+' '+(y+dy*.73)+' '+mid+' '+end;y=end}
- $('#flight-track').setAttribute('d',d);$('#flight-done').setAttribute('d',d);update();
+// A single route starts on the first geographical anchor, visits every
+// subsequent country marker, and runs in the side gutter between maps.
+let flightFrames=[];
+function rebuildFlight(){
+ const deck=$('#deck'),svg=$('#flight'),height=deck.scrollHeight,width=deck.clientWidth;
+ if(height<1||width<1)return;
+ svg.setAttribute('viewBox','0 0 '+width+' '+height);
+ $('#flown-rect').setAttribute('width',width);
+ const main=deck.getBoundingClientRect(), deckDocTop=main.top+window.scrollY;
+ const header=document.querySelector('.topbar').getBoundingClientRect().height;
+ const footer=document.querySelector('.navigation').getBoundingClientRect().height;
+ const visibleHeight=innerHeight-header-footer;
+ const rail=parseFloat(getComputedStyle($('#pages')).paddingRight)||64;
+ const mid=width-rail/2,amp=Math.min(14,rail*.22);
+ const maxScroll=Math.max(0,document.documentElement.scrollHeight-innerHeight);
+ const frames=[];let d='',current=null,turn=0;
+ function curve(x,y,cx1,cy1,cx2,cy2){
+   if(!current){d='M '+x+' '+y;current={x,y};return}
+   if(y<=current.y)return;
+   d+=' C '+cx1+' '+cy1+' '+cx2+' '+cy2+' '+x+' '+y;
+   current={x,y};
+ }
+ function toRail(y,wind=false){
+   if(!current||y<=current.y)return;
+   const dy=y-current.y;
+   if(wind){
+     const dir=turn++%2===0?1:-1;
+     curve(mid,y,mid+amp*dir,current.y+dy*.28,mid-amp*dir,current.y+dy*.72);
+   }else{
+     curve(mid,y,current.x+(mid-current.x)*.18,current.y+dy*.24,mid,current.y+dy*.62);
+   }
+ }
+ for(const s of sections){
+   if(s.classList.contains('cover'))continue;
+   const rect=s.getBoundingClientRect(), top=rect.top-main.top, bottom=rect.bottom-main.top;
+   const scroll=Math.max(0,Math.min(maxScroll,deckDocTop+top-header));
+   if(s.classList.contains('chapter')){
+     const frame=s.querySelector('.map-frame'),marker=frame?.querySelector('[data-flight-anchor]');
+     const box=(marker||frame)?.getBoundingClientRect();
+     if(!box)continue;
+     const x=box.left+box.width/2-main.left,y=box.top+box.height/2-main.top;
+     if(!current){curve(x,y,0,0,0,0)}
+     else{
+       // Arrive from the gutter above the map, then touch the country's marker.
+       if(current.y<top+8)toRail(top+8,true);
+       const dy=y-current.y;
+       curve(x,y,mid,current.y+dy*.32,x+(mid-x)*.16,current.y+dy*.78);
+     }
+     frames.push({scroll,y});
+     // Departure is the continuation of the very same SVG path.
+     toRail(Math.min(height-10,bottom-10));
+   }else if(current){
+     const target=Math.min(bottom-12,top+Math.min(rect.height,visibleHeight)*.51);
+     frames.push({scroll,y:Math.max(current.y,target)});
+     toRail(Math.min(height-10,bottom-10),true);
+   }
+ }
+ if(!current){svg.style.display='none';return}
+ svg.style.display='';
+ const last=frames.at(-1);
+ if(last && maxScroll>last.scroll+2)frames.push({scroll:maxScroll,y:current.y});
+ flightFrames=frames;
+ $('#flight-track').setAttribute('d',d);$('#flight-done').setAttribute('d',d);
+ update();
+}
+function flightTarget(scroll){
+ if(!flightFrames.length)return null;
+ if(scroll<=flightFrames[0].scroll)return flightFrames[0].y;
+ for(let i=1;i<flightFrames.length;i++){
+   const a=flightFrames[i-1],b=flightFrames[i];
+   if(scroll<=b.scroll){
+     let t=Math.max(0,Math.min(1,(scroll-a.scroll)/Math.max(1,b.scroll-a.scroll)));
+     return a.y+(b.y-a.y)*t;
+   }
+ }
+ return flightFrames.at(-1).y;
 }
 function update(){if(!sections.length)return;const y=innerHeight/2;let near=0,dist=Infinity;for(let i=0;i<sections.length;i++){const r=sections[i].getBoundingClientRect();const d=Math.abs(r.top+r.height/2-y);if(d<dist){near=i;dist=d}}
  if(near!==active||!sections[near].classList.contains('motion')){sections[active]?.classList.remove('motion');sections[near].classList.add('motion');active=near}
  $('#current').textContent=sections[active].dataset.country;$('#counter').textContent=(active+1)+' / '+sections.length;$('#progress').style.width=(active/Math.max(1,sections.length-1)*100)+'%';$('#prev').disabled=active===0;$('#next').disabled=active===sections.length-1;document.querySelectorAll('#chapters button').forEach(b=>b.classList.toggle('active',b.textContent===sections[active].dataset.country));
- const path=$('#flight-track');if(!path.getAttribute('d'))return;const len=path.getTotalLength(),main=$('#deck').getBoundingClientRect();
- const scrollFraction=Math.max(0,Math.min(1,window.scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight)));const target=Math.max(10,Math.min($('#deck').scrollHeight-10,(innerHeight-60-54)*(.03+.94*scrollFraction)+60-main.top));let lo=0,hi=len;for(let i=0;i<18;i++){const mid=(lo+hi)/2;if(path.getPointAtLength(mid).y<target)lo=mid;else hi=mid}
- const distance=(lo+hi)/2,pt=path.getPointAtLength(distance),p1=path.getPointAtLength(Math.max(0,distance-3)),p2=path.getPointAtLength(Math.min(len,distance+3));const angle=Math.atan2(p2.y-p1.y,p2.x-p1.x)*180/Math.PI+90;
+ const path=$('#flight-track');if(!path.getAttribute('d')||!flightFrames.length)return;
+ const target=flightTarget(window.scrollY);if(target===null)return;
+ const first=flightFrames[0],main=$('#deck').getBoundingClientRect();
+ // Do not display a plane on the cover. It first appears at the map marker.
+ const mapVisible=first.y+main.top<innerHeight-document.querySelector('.navigation').offsetHeight;
+ $('#aircraft').style.visibility=mapVisible?'visible':'hidden';
+ const len=path.getTotalLength();let lo=0,hi=len;
+ for(let i=0;i<22;i++){const m=(lo+hi)/2;if(path.getPointAtLength(m).y<target)lo=m;else hi=m}
+ const distance=(lo+hi)/2,pt=path.getPointAtLength(distance),p1=path.getPointAtLength(Math.max(0,distance-3)),p2=path.getPointAtLength(Math.min(len,distance+3));
+ const angle=Math.atan2(p2.y-p1.y,p2.x-p1.x)*180/Math.PI+90;
+
  $('#aircraft').setAttribute('transform','translate('+pt.x+' '+pt.y+') rotate('+angle+')');$('#flown-rect').setAttribute('height',pt.y);
 }
 function schedule(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;update()})}
